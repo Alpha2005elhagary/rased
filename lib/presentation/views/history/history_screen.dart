@@ -36,7 +36,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       body: vm.loading
           ? const Center(child: CircularProgressIndicator())
-          : vm.items.isEmpty
+          : vm.error != null
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(vm.error!, textAlign: TextAlign.center)))
+              : vm.items.isEmpty
               ? Center(child: Text('لا توجد تنبؤات بعد', style: Theme.of(context).textTheme.bodyMedium))
               : ListView.separated(
                   padding: const EdgeInsets.all(16),

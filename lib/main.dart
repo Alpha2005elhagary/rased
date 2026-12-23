@@ -6,6 +6,8 @@ import 'data/repositories/prediction_repository.dart';
 import 'presentation/viewmodels/home_viewmodel.dart';
 import 'presentation/viewmodels/history_viewmodel.dart';
 import 'presentation/viewmodels/settings_viewmodel.dart';
+import 'presentation/viewmodels/auth_viewmodel.dart';
+import 'core/deep_link_handler.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,12 +21,15 @@ class RasedApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = PredictionRepository();
     final settings = SettingsViewModel();
+    final auth = AuthViewModel();
+    final router = AppRouter.create(auth);
     return MultiProvider(
       providers: [
         Provider<PredictionRepository>.value(value: repo),
         ChangeNotifierProvider<SettingsViewModel>.value(value: settings),
         ChangeNotifierProvider<HomeViewModel>(create: (_) => HomeViewModel(repo)),
         ChangeNotifierProvider<HistoryViewModel>(create: (_) => HistoryViewModel(repo)),
+        ChangeNotifierProvider<AuthViewModel>.value(value: auth),
       ],
       child: Consumer<SettingsViewModel>(
         builder: (_, s, __) => MaterialApp.router(
@@ -33,10 +38,10 @@ class RasedApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: s.darkMode ? ThemeMode.dark : ThemeMode.light,
-          routerConfig: AppRouter.router,
+          routerConfig: router,
           builder: (context, child) => Directionality(
             textDirection: TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+            child: DeepLinkHandler(router: router, child: child ?? const SizedBox.shrink()),
           ),
         ),
       ),

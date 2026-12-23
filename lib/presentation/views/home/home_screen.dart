@@ -53,9 +53,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.wb_sunny_outlined)),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

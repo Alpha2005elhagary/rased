@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/settings_viewmodel.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -70,6 +72,18 @@ class SettingsScreen extends StatelessWidget {
               onPressed: () {},
               icon: const Icon(Icons.stop_circle),
               label: const Text('إيقاف الخدمة الخلفية'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                await context.read<AuthViewModel>().logout();
+                if (context.mounted) context.go('/onboarding');
+              },
+              icon: const Icon(Icons.logout),
+              label: const Text('تسجيل الخروج'),
             ),
           ),
         ],

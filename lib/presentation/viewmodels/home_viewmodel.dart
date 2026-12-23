@@ -29,7 +29,7 @@ class HomeViewModel extends ChangeNotifier {
     try {
       _last = await repository.classify(modelKey: selectedModel, bytes: bytes, filename: filename);
     } catch (e) {
-      _error = e.toString();
+      _error = _friendly(e);
     } finally {
       _loading = false;
       notifyListeners();
@@ -39,5 +39,13 @@ class HomeViewModel extends ChangeNotifier {
   void setModel(String m) {
     selectedModel = m;
     notifyListeners();
+  }
+
+  String _friendly(Object e) {
+    final s = e.toString();
+    if (s.contains('404') || s.toLowerCase().contains('collection') || s.toLowerCase().contains('database')) {
+      return 'Appwrite database or collection is missing. See APPWRITE_SETUP.md.';
+    }
+    return s;
   }
 }

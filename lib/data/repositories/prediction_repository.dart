@@ -1,14 +1,16 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import '../datasources/remote/api_service.dart';
-import '../datasources/local/database_helper.dart';
+import '../datasources/remote/appwrite_service.dart';
+import '../../core/constants/appwrite_constants.dart';
 import '../models/prediction.dart';
 
 class PredictionRepository {
   final ApiService api;
-  final DatabaseHelper db;
-  PredictionRepository({ApiService? api, DatabaseHelper? db})
+  final AppwriteService appwrite;
+  PredictionRepository({ApiService? api, AppwriteService? appwrite})
       : api = api ?? ApiService(),
-        db = db ?? DatabaseHelper.instance;
+        appwrite = appwrite ?? AppwriteService();
 
   Future<bool> isBackendAlive() => api.health();
 
@@ -26,11 +28,75 @@ class PredictionRepository {
       allProbabilities: probs,
       modelUsed: json['model_used'] as String,
     );
-    await db.insert(pred);
+    await _save(pred);
     return pred;
   }
 
-  Future<List<Prediction>> history() => db.getAll();
-  Future<void> deleteHistory(int id) => db.delete(id).then((_) {});
-  Future<void> clearHistory() => db.clear().then((_) {});
+  Future<void> _save(Prediction p) async {
+    await appwrite.createDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.predictionsCollection,
+      data: {
+        'predicted_class': p.predictedClass,
+        'confidence': p.confidence,
+        'all_probabilities': jsonEncode(p.allProbabilities),
+        'model_used': p.modelUsed,
+        'created_at': p.createdAt.toIso8601String(),
+      },
+    );
+  }
+
+  Future<List<Prediction>> history() async {
+    final res = await appwrite.listDocuments(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.predictionsCollection,
+      queries: ['orderDesc("created_at")'],
+    );
+    final docs = (res['documents'] as List<dynamic>? ?? []);
+    return docs.map((d) {
+      final data = d as Map<String, dynamic>;
+      final probsRaw = data['all_probabilities'];
+      Map<String, dynamic> probsMap = {};
+      if (probsRaw is String) {
+        try {
+          probsMap = jsonDecode(probsRaw) as Map<String, dynamic>;
+        } catch (_) {}
+      } else if (probsRaw is Map) {
+        probsMap = Map<String, dynamic>.from(probsRaw);
+      }
+      final probs = probsMap.map((k, v) => MapEntry(k, (v as num).toDouble()));
+      return Prediction(
+        id: d['\$id']?.toString() ?? d['id']?.toString(),
+        predictedClass: data['predicted_class'] as String,
+        confidence: (data['confidence'] as num).toDouble(),
+        allProbabilities: probs,
+        modelUsed: data['model_used'] as String,
+        createdAt: DateTime.parse(data['created_at'] as String),
+      );
+    }).toList();
+  }
+
+  Future<void> deleteHistory(String id) async {
+    await appwrite.deleteDocument(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.predictionsCollection,
+      documentId: id,
+    );
+  }
+
+  Future<void> clearHistory() async {
+    final res = await appwrite.listDocuments(
+      databaseId: AppwriteConstants.databaseId,
+      collectionId: AppwriteConstants.predictionsCollection,
+    );
+    final docs = (res['documents'] as List<dynamic>? ?? []);
+    for (final d in docs) {
+      final id = (d['\$id'] ?? d['id']).toString();
+      await appwrite.deleteDocument(
+        databaseId: AppwriteConstants.databaseId,
+        collectionId: AppwriteConstants.predictionsCollection,
+        documentId: id,
+      );
+    }
+  }
 }

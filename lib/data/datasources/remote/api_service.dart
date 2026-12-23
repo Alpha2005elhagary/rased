@@ -15,11 +15,6 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>> classes() async {
-    final r = await _client.get(Uri.parse('${ApiConstants.baseUrl}${ApiConstants.classes}'));
-    if (r.statusCode != 200) throw Exception('classes failed: ${r.statusCode}');
-    return jsonDecode(r.body) as Map<String, dynamic>;
-  }
 
   Future<Map<String, dynamic>> predict(String modelKey, List<int> bytes, String filename) async {
     final uri = Uri.parse('${ApiConstants.baseUrl}${ApiConstants.predict}');
